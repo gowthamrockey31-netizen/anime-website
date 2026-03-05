@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>AKIHABARA — Anime Search</title>
+   <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@300;400;700&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet">
+   <style>
+      :root {
+         --bg: #070a12;
+         --surface: #0d1220;
+         --surface2: #131929;
+         --accent: #e63946;
+         --accent2: #ff6b6b;
+         --gold: #ffd60a;
+         --cyan: #00f5d4;
+         --text: #e8eaf6;
+         --muted: #6b7280;
+         --border: rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+         box-sizing: border-box;
+         margin: 0;
+         padding: 0;
+      }
+
+      body {
+         background: var(--bg);
+         color: var(--text);
+         font-family: 'Noto Sans JP', sans-serif;
+         min-height: 100vh;
+         overflow-x: hidden;
+      }
+
+      /* ---- Noise overlay ---- */
+      body::before {
+         content: '';
+         position: fixed;
+         inset: 0;
+         z-index: 0;
+         background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+         pointer-events: none;
+      }
+
+      /* ---- Header ---- */
+      header {
+         position: relative;
+         z-index: 10;
+         padding: 28px 40px 0;
+         display: flex;
+         align-items: center;
+         gap: 16px;
+      }
+
+      .logo-mark {
+         width: 38px;
+         height: 38px;
+         background: var(--accent);
+         clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+         display: grid;
+         place-items: center;
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 18px;
+         color: white;
+         flex-shrink: 0;
+         animation: pulse 3s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+
+         0%,
+         100% {
+            box-shadow: 0 0 0 0 rgba(230, 57, 70, 0);
+         }
+
+         50% {
+            box-shadow: 0 0 0 12px rgba(230, 57, 70, 0);
+            filter: brightness(1.2);
+         }
+      }
+
+      .logo-text {
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 28px;
+         letter-spacing: 6px;
+         color: var(--text);
+      }
+
+      .logo-text span {
+         color: var(--accent);
+      }
+
+      .header-badge {
+         margin-left: auto;
+         font-family: 'Space Mono', monospace;
+         font-size: 10px;
+         color: var(--cyan);
+         border: 1px solid var(--cyan);
+         padding: 4px 10px;
+         letter-spacing: 2px;
+         opacity: 0.7;
+      }
+
+      /* ---- Hero search ---- */
+      .hero {
+         position: relative;
+         z-index: 5;
+         padding: 60px 40px 40px;
+         text-align: center;
+      }
+
+      .hero-title {
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: clamp(48px, 8vw, 100px);
+         line-height: 0.9;
+         letter-spacing: 2px;
+         color: var(--text);
+         margin-bottom: 12px;
+      }
+
+      .hero-title .highlight {
+         -webkit-text-stroke: 2px var(--accent);
+         color: transparent;
+         display: block;
+      }
+
+      .hero-sub {
+         font-size: 13px;
+         color: var(--muted);
+         letter-spacing: 3px;
+         text-transform: uppercase;
+         margin-bottom: 40px;
+         font-family: 'Space Mono', monospace;
+      }
+
+      /* ---- Search bar ---- */
+      .search-container {
+         max-width: 680px;
+         margin: 0 auto 24px;
+         position: relative;
+      }
+
+      .search-wrap {
+         display: flex;
+         background: var(--surface);
+         border: 1px solid rgba(230, 57, 70, 0.3);
+         border-radius: 4px;
+         overflow: hidden;
+         transition: border-color 0.3s;
+      }
+
+      .search-wrap:focus-within {
+         border-color: var(--accent);
+         box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.12), 0 0 30px rgba(230, 57, 70, 0.08);
+      }
+
+      #searchInput {
+         flex: 1;
+         background: none;
+         border: none;
+         outline: none;
+         color: var(--text);
+         font-family: 'Noto Sans JP', sans-serif;
+         font-size: 16px;
+         padding: 18px 20px;
+      }
+
+      #searchInput::placeholder {
+         color: var(--muted);
+      }
+
+      .search-btn {
+         background: var(--accent);
+         border: none;
+         cursor: pointer;
+         padding: 0 28px;
+         color: white;
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 18px;
+         letter-spacing: 2px;
+         transition: background 0.2s;
+      }
+
+      .search-btn:hover {
+         background: var(--accent2);
+      }
+
+      /* ---- Filter chips ---- */
+      .filters {
+         display: flex;
+         gap: 8px;
+         justify-content: center;
+         flex-wrap: wrap;
+         margin-bottom: 12px;
+      }
+
+      .chip {
+         padding: 6px 16px;
+         border: 1px solid var(--border);
+         background: var(--surface);
+         color: var(--muted);
+         font-family: 'Space Mono', monospace;
+         font-size: 11px;
+         letter-spacing: 1px;
+         cursor: pointer;
+         transition: all 0.2s;
+         border-radius: 2px;
+         text-transform: uppercase;
+      }
+
+      .chip:hover,
+      .chip.active {
+         border-color: var(--accent);
+         color: var(--accent);
+         background: rgba(230, 57, 70, 0.08);
+      }
+
+      /* ---- Sort row ---- */
+      .sort-row {
+         max-width: 1200px;
+         margin: 0 auto 28px;
+         padding: 0 40px;
+         display: flex;
+         align-items: center;
+         gap: 16px;
+         position: relative;
+         z-index: 5;
+      }
+
+      .sort-label {
+         font-family: 'Space Mono', monospace;
+         font-size: 11px;
+         color: var(--muted);
+         letter-spacing: 2px;
+         text-transform: uppercase;
+         white-space: nowrap;
+      }
+
+      .sort-select {
+         background: var(--surface);
+         border: 1px solid var(--border);
+         color: var(--text);
+         padding: 7px 12px;
+         font-family: 'Space Mono', monospace;
+         font-size: 11px;
+         cursor: pointer;
+         outline: none;
+         border-radius: 2px;
+      }
+
+      .results-count {
+         margin-left: auto;
+         font-family: 'Space Mono', monospace;
+         font-size: 11px;
+         color: var(--muted);
+      }
+
+      .results-count span {
+         color: var(--cyan);
+      }
+
+      /* ---- Grid ---- */
+      #results {
+         max-width: 1200px;
+         margin: 0 auto;
+         padding: 0 40px 80px;
+         display: grid;
+         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+         gap: 20px;
+         position: relative;
+         z-index: 5;
+      }
+
+      /* ---- Card ---- */
+      .card {
+         background: var(--surface);
+         border: 1px solid var(--border);
+         border-radius: 4px;
+         overflow: hidden;
+         cursor: pointer;
+         transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s, box-shadow 0.25s;
+         animation: fadeUp 0.4s ease both;
+         position: relative;
+      }
+
+      @keyframes fadeUp {
+         from {
+            opacity: 0;
+            transform: translateY(24px);
+         }
+
+         to {
+            opacity: 1;
+            transform: translateY(0);
+         }
+      }
+
+      .card:hover {
+         transform: translateY(-6px) scale(1.02);
+         border-color: rgba(230, 57, 70, 0.5);
+         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(230, 57, 70, 0.1);
+      }
+
+      .card-img-wrap {
+         position: relative;
+         aspect-ratio: 3/4;
+         overflow: hidden;
+         background: var(--surface2);
+      }
+
+      .card-img-wrap img {
+         width: 100%;
+         height: 100%;
+         object-fit: cover;
+         transition: transform 0.5s ease;
+      }
+
+      .card:hover .card-img-wrap img {
+         transform: scale(1.08);
+      }
+
+      .card-score {
+         position: absolute;
+         top: 10px;
+         right: 10px;
+         background: rgba(7, 10, 18, 0.85);
+         border: 1px solid var(--gold);
+         color: var(--gold);
+         font-family: 'Space Mono', monospace;
+         font-size: 12px;
+         font-weight: 700;
+         padding: 3px 8px;
+         backdrop-filter: blur(4px);
+      }
+
+      .card-rank {
+         position: absolute;
+         top: 10px;
+         left: 10px;
+         background: var(--accent);
+         color: white;
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 14px;
+         padding: 2px 8px;
+         letter-spacing: 1px;
+      }
+
+      .card-body {
+         padding: 14px 14px 16px;
+      }
+
+      .card-title {
+         font-size: 14px;
+         font-weight: 700;
+         line-height: 1.3;
+         margin-bottom: 6px;
+         display: -webkit-box;
+         -webkit-line-clamp: 2;
+         -webkit-box-orient: vertical;
+         overflow: hidden;
+      }
+
+      .card-meta {
+         display: flex;
+         gap: 8px;
+         flex-wrap: wrap;
+         margin-bottom: 8px;
+      }
+
+      .tag {
+         font-family: 'Space Mono', monospace;
+         font-size: 9px;
+         padding: 2px 6px;
+         border-radius: 2px;
+         text-transform: uppercase;
+         letter-spacing: 1px;
+      }
+
+      .tag-type {
+         background: rgba(0, 245, 212, 0.1);
+         color: var(--cyan);
+         border: 1px solid rgba(0, 245, 212, 0.25);
+      }
+
+      .tag-genre {
+         background: rgba(230, 57, 70, 0.1);
+         color: var(--accent2);
+         border: 1px solid rgba(230, 57, 70, 0.2);
+      }
+
+      .tag-year {
+         background: rgba(255, 214, 10, 0.1);
+         color: var(--gold);
+         border: 1px solid rgba(255, 214, 10, 0.2);
+      }
+
+      .card-eps {
+         font-family: 'Space Mono', monospace;
+         font-size: 10px;
+         color: var(--muted);
+      }
+
+      /* ---- Skeleton ---- */
+      .skeleton {
+         background: var(--surface2);
+         border-radius: 4px;
+         animation: shimmer 1.4s ease-in-out infinite;
+      }
+
+      @keyframes shimmer {
+
+         0%,
+         100% {
+            opacity: 0.4;
+         }
+
+         50% {
+            opacity: 0.8;
+         }
+      }
+
+      /* ---- Empty / Error states ---- */
+      .state-box {
+         grid-column: 1/-1;
+         text-align: center;
+         padding: 80px 20px;
+      }
+
+      .state-icon {
+         font-size: 64px;
+         margin-bottom: 16px;
+         display: block;
+      }
+
+      .state-title {
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 32px;
+         letter-spacing: 2px;
+         color: var(--text);
+         margin-bottom: 8px;
+      }
+
+      .state-msg {
+         font-size: 14px;
+         color: var(--muted);
+         max-width: 360px;
+         margin: 0 auto;
+         line-height: 1.7;
+      }
+
+      /* ---- Load more ---- */
+      #loadMoreWrap {
+         display: none;
+         text-align: center;
+         padding-bottom: 80px;
+         position: relative;
+         z-index: 5;
+      }
+
+      .load-more-btn {
+         background: none;
+         border: 1px solid var(--accent);
+         color: var(--accent);
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 20px;
+         letter-spacing: 4px;
+         padding: 14px 48px;
+         cursor: pointer;
+         transition: all 0.25s;
+      }
+
+      .load-more-btn:hover {
+         background: var(--accent);
+         color: white;
+         box-shadow: 0 0 40px rgba(230, 57, 70, 0.3);
+      }
+
+      /* ---- Modal ---- */
+      #modal {
+         position: fixed;
+         inset: 0;
+         z-index: 100;
+         background: rgba(7, 10, 18, 0.92);
+         backdrop-filter: blur(12px);
+         display: none;
+         align-items: center;
+         justify-content: center;
+         padding: 40px 20px;
+      }
+
+      #modal.open {
+         display: flex;
+      }
+
+      .modal-box {
+         background: var(--surface);
+         border: 1px solid rgba(230, 57, 70, 0.3);
+         border-radius: 6px;
+         max-width: 860px;
+         width: 100%;
+         max-height: 85vh;
+         overflow-y: auto;
+         animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+         position: relative;
+      }
+
+      @keyframes scaleIn {
+         from {
+            opacity: 0;
+            transform: scale(0.9);
+         }
+
+         to {
+            opacity: 1;
+            transform: scale(1);
+         }
+      }
+
+      .modal-close {
+         position: sticky;
+         top: 0;
+         display: flex;
+         justify-content: flex-end;
+         padding: 16px 20px 0;
+         background: var(--surface);
+         z-index: 2;
+      }
+
+      .close-btn {
+         background: rgba(230, 57, 70, 0.1);
+         border: 1px solid rgba(230, 57, 70, 0.3);
+         color: var(--accent);
+         width: 36px;
+         height: 36px;
+         cursor: pointer;
+         font-size: 20px;
+         display: grid;
+         place-items: center;
+         border-radius: 2px;
+         transition: background 0.2s;
+      }
+
+      .close-btn:hover {
+         background: rgba(230, 57, 70, 0.25);
+      }
+
+      .modal-inner {
+         padding: 0 28px 32px;
+         display: grid;
+         grid-template-columns: 220px 1fr;
+         gap: 28px;
+      }
+
+      .modal-poster {
+         width: 100%;
+         aspect-ratio: 3/4;
+         object-fit: cover;
+         border-radius: 4px;
+         border: 1px solid var(--border);
+      }
+
+      .modal-info {}
+
+      .modal-title {
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 36px;
+         letter-spacing: 1px;
+         line-height: 1.0;
+         margin-bottom: 6px;
+      }
+
+      .modal-jp {
+         font-size: 13px;
+         color: var(--muted);
+         margin-bottom: 16px;
+      }
+
+      .modal-stats {
+         display: flex;
+         gap: 20px;
+         flex-wrap: wrap;
+         margin-bottom: 20px;
+         padding-bottom: 20px;
+         border-bottom: 1px solid var(--border);
+      }
+
+      .stat {
+         text-align: center;
+      }
+
+      .stat-val {
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 26px;
+         display: block;
+         line-height: 1;
+      }
+
+      .stat-val.gold {
+         color: var(--gold);
+      }
+
+      .stat-val.cyan {
+         color: var(--cyan);
+      }
+
+      .stat-val.red {
+         color: var(--accent);
+      }
+
+      .stat-key {
+         font-family: 'Space Mono', monospace;
+         font-size: 9px;
+         color: var(--muted);
+         text-transform: uppercase;
+         letter-spacing: 1px;
+      }
+
+      .modal-genres {
+         display: flex;
+         gap: 6px;
+         flex-wrap: wrap;
+         margin-bottom: 16px;
+      }
+
+      .modal-synopsis {
+         font-size: 13px;
+         line-height: 1.8;
+         color: rgba(232, 234, 246, 0.75);
+         margin-bottom: 20px;
+      }
+
+      .modal-link {
+         display: inline-block;
+         background: var(--accent);
+         color: white;
+         text-decoration: none;
+         font-family: 'Bebas Neue', sans-serif;
+         font-size: 18px;
+         letter-spacing: 3px;
+         padding: 12px 32px;
+         transition: background 0.2s, box-shadow 0.2s;
+      }
+
+      .modal-link:hover {
+         background: var(--accent2);
+         box-shadow: 0 0 30px rgba(230, 57, 70, 0.3);
+      }
+
+      /* ---- Decorative lines ---- */
+      .deco-line {
+         position: fixed;
+         top: 0;
+         bottom: 0;
+         width: 1px;
+         background: linear-gradient(to bottom, transparent, rgba(230, 57, 70, 0.15), transparent);
+         z-index: 1;
+         pointer-events: none;
+      }
+
+      .deco-line:nth-child(1) {
+         left: 20px;
+      }
+
+      .deco-line:nth-child(2) {
+         right: 20px;
+      }
+
+      /* ---- Scrollbar ---- */
+      ::-webkit-scrollbar {
+         width: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+         background: var(--bg);
+      }
+
+      ::-webkit-scrollbar-thumb {
+         background: var(--accent);
+         border-radius: 3px;
+      }
+
+      @media (max-width: 640px) {
+         header {
+            padding: 20px;
+         }
+
+         .hero {
+            padding: 40px 20px 30px;
+         }
+
+         .sort-row {
+            padding: 0 20px;
+         }
+
+         #results {
+            padding: 0 20px 60px;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+         }
+
+         .modal-inner {
+            grid-template-columns: 1fr;
+         }
+
+         .modal-poster {
+            max-width: 200px;
+         }
+      }
+   </style>
+</head>
+
+<body>
+
+   <div class="deco-line"></div>
+   <div class="deco-line"></div>
+
+   <header>
+      <div class="logo-mark">A</div>
+      <div class="logo-text">AKI<span>HABARA</span></div>
+      <div class="header-badge">ANIME DB</div>
+   </header>
+
+   <section class="hero">
+      <h1 class="hero-title">
+         FIND YOUR
+         <span class="highlight">NEXT ANIME</span>
+      </h1>
+      <p class="hero-sub">Powered by Jikan API · MyAnimeList Data</p>
+
+      <div class="search-container">
+         <div class="search-wrap">
+            <input id="searchInput" type="text" placeholder="Search anime titles..." autocomplete="off">
+            <button class="search-btn" id="searchBtn">SEARCH</button>
+         </div>
+      </div>
+
+      <div class="filters">
+         <button class="chip active" data-genre="">ALL</button>
+         <button class="chip" data-genre="1">ACTION</button>
+         <button class="chip" data-genre="4">COMEDY</button>
+         <button class="chip" data-genre="8">DRAMA</button>
+         <button class="chip" data-genre="10">FANTASY</button>
+         <button class="chip" data-genre="14">HORROR</button>
+         <button class="chip" data-genre="22">ROMANCE</button>
+         <button class="chip" data-genre="24">SCI-FI</button>
+         <button class="chip" data-genre="37">SUPERNATURAL</button>
+      </div>
+   </section>
+
+   <div class="sort-row">
+      <span class="sort-label">Sort by</span>
+      <select class="sort-select" id="sortSelect">
+         <option value="score">Score</option>
+         <option value="popularity">Popularity</option>
+         <option value="rank">Rank</option>
+         <option value="title">Title</option>
+      </select>
+      <div class="results-count" id="resultsCount"></div>
+   </div>
+
+   <div id="results"></div>
+
+   <div id="loadMoreWrap">
+      <button class="load-more-btn" id="loadMoreBtn">LOAD MORE</button>
+   </div>
+
+   <!-- Modal -->
+   <div id="modal">
+      <div class="modal-box" id="modalBox">
+         <div class="modal-close">
+            <button class="close-btn" id="closeBtn">✕</button>
+         </div>
+         <div class="modal-inner" id="modalInner"></div>
+      </div>
+   </div>
+
+   <script>
+      const API = 'https://api.jikan.moe/v4';
+      let currentPage = 1;
+      let currentQuery = '';
+      let currentGenre = '';
+      let currentSort = 'score';
+      let hasMore = false;
+      let lastCallTime = 0;
+      const RATE_DELAY = 1100; // Jikan rate limit ~1 req/sec
+
+      const resultsEl = document.getElementById('results');
+      const countEl = document.getElementById('resultsCount');
+      const loadWrap = document.getElementById('loadMoreWrap');
+      const loadBtn = document.getElementById('loadMoreBtn');
+      const modal = document.getElementById('modal');
+      const modalInner = document.getElementById('modalInner');
+      const searchInput = document.getElementById('searchInput');
+
+      function debounce(fn, ms) {
+         let t;
+         return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+      }
+
+      async function rateLimitedFetch(url) {
+         const now = Date.now();
+         const wait = RATE_DELAY - (now - lastCallTime);
+         if (wait > 0) await new Promise(r => setTimeout(r, wait));
+         lastCallTime = Date.now();
+         const res = await fetch(url);
+         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+         return res.json();
+      }
+
+      async function fetchAnime(page = 1, append = false) {
+         if (!append) {
+            resultsEl.innerHTML = renderSkeletons(12);
+            loadWrap.style.display = 'none';
+         }
+
+         const params = new URLSearchParams({
+            page,
+            limit: 20,
+            order_by: currentSort,
+            sort: 'desc',
+            sfw: true
+         });
+
+         if (currentQuery) params.set('q', currentQuery);
+         if (currentGenre) params.set('genres', currentGenre);
+
+         const endpoint = currentQuery
+            ? `${API}/anime?${params}`
+            : `${API}/top/anime?${params.toString().replace('order_by=score&sort=desc&', '')}`;
+
+         try {
+            let data;
+            if (currentQuery) {
+               data = await rateLimitedFetch(`${API}/anime?${params}`);
+            } else {
+               const topParams = new URLSearchParams({ page, limit: 20 });
+               if (currentGenre) topParams.set('genres', currentGenre);
+               data = await rateLimitedFetch(`${API}/top/anime?${topParams}`);
+            }
+
+            const items = data.data || [];
+            hasMore = data.pagination?.has_next_page || false;
+
+            if (!append) {
+               if (items.length === 0) {
+                  resultsEl.innerHTML = `
+            <div class="state-box">
+              <span class="state-icon">🔍</span>
+              <div class="state-title">NO RESULTS FOUND</div>
+              <p class="state-msg">Try a different search term or clear your genre filter.</p>
+            </div>`;
+                  countEl.innerHTML = '';
+                  return;
+               }
+               resultsEl.innerHTML = '';
+            }
+
+            const total = data.pagination?.items?.total;
+            if (total) countEl.innerHTML = `<span>${total.toLocaleString()}</span> results`;
+
+            items.forEach((anime, i) => {
+               const card = buildCard(anime, append ? 20 + i : i);
+               resultsEl.appendChild(card);
+            });
+
+            loadWrap.style.display = hasMore ? 'block' : 'none';
+
+         } catch (err) {
+            if (!append) {
+               resultsEl.innerHTML = `
+          <div class="state-box">
+            <span class="state-icon">⚡</span>
+            <div class="state-title">SOMETHING WENT WRONG</div>
+            <p class="state-msg">Could not reach the anime database. Please check your connection and try again.<br><br><small style="color:#6b7280">${err.message}</small></p>
+          </div>`;
+            }
+            countEl.innerHTML = '';
+         }
+      }
+
+      function buildCard(anime, index) {
+         const card = document.createElement('div');
+         card.className = 'card';
+         card.style.animationDelay = `${Math.min(index * 40, 400)}ms`;
+
+         const img = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || '';
+         const score = anime.score ? anime.score.toFixed(2) : 'N/A';
+         const year = anime.year || (anime.aired?.prop?.from?.year) || '—';
+         const type = anime.type || '—';
+         const eps = anime.episodes ? `${anime.episodes} EPS` : 'ONGOING';
+         const genre = anime.genres?.[0]?.name || '';
+         const rank = anime.rank ? `#${anime.rank}` : '';
+
+         card.innerHTML = `
+      <div class="card-img-wrap">
+        <img src="${img}" alt="${escHtml(anime.title)}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22><rect fill=%22%230d1220%22 width=%22300%22 height=%22400%22/><text fill=%22%236b7280%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 font-size=%2240%22>📺</text></svg>'">
+        ${rank ? `<div class="card-rank">${rank}</div>` : ''}
+        <div class="card-score">★ ${score}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${escHtml(anime.title)}</div>
+        <div class="card-meta">
+          ${type ? `<span class="tag tag-type">${type}</span>` : ''}
+          ${genre ? `<span class="tag tag-genre">${genre}</span>` : ''}
+          ${year !== '—' ? `<span class="tag tag-year">${year}</span>` : ''}
+        </div>
+        <div class="card-eps">${eps}</div>
+      </div>
+    `;
+
+         card.addEventListener('click', () => openModal(anime));
+         return card;
+      }
+
+      function renderSkeletons(n) {
+         return Array.from({ length: n }, (_, i) => `
+      <div class="card" style="animation-delay:${i * 40}ms">
+        <div class="card-img-wrap skeleton" style="aspect-ratio:3/4"></div>
+        <div class="card-body">
+          <div class="skeleton" style="height:14px;border-radius:2px;margin-bottom:8px"></div>
+          <div class="skeleton" style="height:14px;border-radius:2px;width:60%;margin-bottom:12px"></div>
+          <div class="skeleton" style="height:10px;border-radius:2px;width:40%"></div>
+        </div>
+      </div>
+    `).join('');
+      }
+
+      function openModal(anime) {
+         const score = anime.score ? anime.score.toFixed(2) : 'N/A';
+         const rank = anime.rank ? `#${anime.rank}` : 'N/A';
+         const eps = anime.episodes || '?';
+         const img = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || '';
+         const synopsis = anime.synopsis ? anime.synopsis.replace(/\[Written by MAL Rewrite\]/g, '').trim() : 'No synopsis available.';
+         const genres = (anime.genres || []).map(g => `<span class="tag tag-genre">${g.name}</span>`).join('');
+         const url = anime.url || '#';
+         const jpTitle = anime.title_japanese || '';
+         const year = anime.year || '—';
+         const type = anime.type || '—';
+         const status = anime.status || '—';
+
+         modalInner.innerHTML = `
+      <img class="modal-poster" src="${img}" alt="${escHtml(anime.title)}"
+           onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22><rect fill=%22%230d1220%22 width=%22300%22 height=%22400%22/><text fill=%22%236b7280%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 font-size=%2240%22>📺</text></svg>'">
+      <div class="modal-info">
+        <div class="modal-title">${escHtml(anime.title)}</div>
+        ${jpTitle ? `<div class="modal-jp">${escHtml(jpTitle)}</div>` : ''}
+        <div class="modal-stats">
+          <div class="stat"><span class="stat-val gold">★ ${score}</span><span class="stat-key">Score</span></div>
+          <div class="stat"><span class="stat-val red">${rank}</span><span class="stat-key">Rank</span></div>
+          <div class="stat"><span class="stat-val cyan">${eps}</span><span class="stat-key">Episodes</span></div>
+          <div class="stat"><span class="stat-val">${year}</span><span class="stat-key">Year</span></div>
+          <div class="stat"><span class="stat-val">${type}</span><span class="stat-key">Type</span></div>
+        </div>
+        <div class="modal-genres">${genres}</div>
+        <div class="modal-synopsis">${escHtml(synopsis)}</div>
+        <a class="modal-link" href="${url}" target="_blank" rel="noopener">VIEW ON MAL →</a>
+      </div>
+    `;
+         modal.classList.add('open');
+         document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+         modal.classList.remove('open');
+         document.body.style.overflow = '';
+      }
+
+      function escHtml(str) {
+         const d = document.createElement('div');
+         d.textContent = str || '';
+         return d.innerHTML;
+      }
+
+      // ---- Events ----
+      document.getElementById('searchBtn').addEventListener('click', () => {
+         currentQuery = searchInput.value.trim();
+         currentPage = 1;
+         fetchAnime(1, false);
+      });
+
+      searchInput.addEventListener('keydown', e => {
+         if (e.key === 'Enter') document.getElementById('searchBtn').click();
+      });
+
+      const debouncedSearch = debounce(() => {
+         currentQuery = searchInput.value.trim();
+         if (currentQuery.length >= 3 || currentQuery.length === 0) {
+            currentPage = 1;
+            fetchAnime(1, false);
+         }
+      }, 600);
+      searchInput.addEventListener('input', debouncedSearch);
+
+      document.querySelectorAll('.chip').forEach(chip => {
+         chip.addEventListener('click', () => {
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            currentGenre = chip.dataset.genre;
+            currentPage = 1;
+            fetchAnime(1, false);
+         });
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', e => {
+         currentSort = e.target.value;
+         currentPage = 1;
+         fetchAnime(1, false);
+      });
+
+      loadBtn.addEventListener('click', () => {
+         currentPage++;
+         loadBtn.textContent = 'LOADING...';
+         loadBtn.disabled = true;
+         fetchAnime(currentPage, true).then(() => {
+            loadBtn.textContent = 'LOAD MORE';
+            loadBtn.disabled = false;
+         });
+      });
+
+      document.getElementById('closeBtn').addEventListener('click', closeModal);
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+      // ---- Init ----
+      fetchAnime(1, false);
+   </script>
+</body>
+
+</html>
